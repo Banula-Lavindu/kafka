@@ -5,8 +5,8 @@ from pykafka import KafkaClient
 import time
 
 # Kafka Configuration
-KAFKA_BROKER = "35.226.126.108:9092"
-TOPIC = "cctv"
+KAFKA_BROKER = "localhost:9092"
+TOPIC = "cctv1"
 
 # List of RTSP Camera URLs
 CCTV_CAMERAS = {
@@ -35,7 +35,7 @@ running = True
 # Function to handle streaming for each CCTV
 def stream_cctv(cam_name, rtsp_url):
     global running
-    frame_skip = 2  # Process every 3rd frame
+    frame_skip = 0  # Process every frame for minimal skipping
     frame_count = 0
     reconnect_delay = 5
     max_retry_delay = 30
@@ -49,7 +49,7 @@ def stream_cctv(cam_name, rtsp_url):
             cap = cv2.VideoCapture(rtsp_url, cv2.CAP_FFMPEG)
             
             # Set additional parameters for stability
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 3)  # Keep a small buffer
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Use smaller buffer for lower latency
             
             if not cap.isOpened():
                 print(f"⚠️ Error: Cannot open RTSP stream for {cam_name}. Retrying in {reconnect_delay}s...")

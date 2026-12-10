@@ -4,7 +4,7 @@ from pykafka import KafkaClient
 
 # Kafka configuration
 KAFKA_BROKER = "localhost:9092"
-TOPIC = "new_cctv"
+TOPIC = "cctv1"
 
 # Connect to Kafka
 client = KafkaClient(hosts=KAFKA_BROKER)

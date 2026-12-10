@@ -3,23 +3,726 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CCTV Surveillance</title>
+    <title>Smart Surveillance System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        body { text-align: center; font-family: Arial, sans-serif; }
-        .camera-container { display: flex; flex-wrap: wrap; justify-content: center; }
-        .camera { margin: 10px; }
-        img { width: 400px; height: auto; border: 2px solid black; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            padding-top: 20px;
+            padding-bottom: 20px;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .card-header {
+            background-color: #343a40;
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            padding: 0.75rem 1rem;
+        }
+        .camera-feed-container {
+            position: relative;
+            background: #000;
+            width: 100%;
+            aspect-ratio: 16/9; 
+            
+            overflow: hidden;
+        }
+        .camera-feed {
+            /* Preserve aspect ratio without stretching */
+            width: 100%;
+            display: block;
+            margin: 0 auto;
+        }
+        .btn-circle {
+            width: 40px;
+            height: 40px;
+            padding: 6px 0;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 16px;
+            line-height: 1.42857;
+            margin: 0 5px;
+        }
+        .detector-toggle {
+            margin: 5px;
+        }
+        .detector-group {
+            padding: 10px;
+            border-top: 1px solid #dee2e6;
+        }
+        .events-container {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .event-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            word-wrap: break-word;
+        }
+        .event-item:hover {
+            background-color: #f5f5f5;
+        }
+        .grid-view .camera-card {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        .single-view .camera-card {
+            width: 100%;
+        }
+        .offline-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            background-color: rgba(220, 53, 69, 0.8);
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            z-index: 2;
+        }
+        .nav-buttons {
+            margin-bottom: 15px;
+        }
+        .detection-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.8rem;
+        }
+        
+        /* Add resolution indicator */
+        .resolution-indicator {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            z-index: 2;
+        }
+        
+        /* Mobile optimization */
+        @media (max-width: 767.98px) {
+            .card-header h2 {
+                font-size: 1.5rem;
+            }
+            .card-header h5 {
+                font-size: 1rem;
+            }
+            .nav-buttons {
+                flex-direction: column;
+            }
+            #cameraSelector {
+                margin: 10px 0;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            #cameraSelector button {
+                margin: 2px;
+            }
+            .detector-toggle {
+                margin: 2px 0;
+            }
+            .container {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+            
+            /* Adjust aspect ratio for mobile */
+            .camera-feed-container {
+                aspect-ratio: 4/3;
+            }
+        }
+        
+        /* Tablet optimization */
+        @media (min-width: 768px) and (max-width: 991.98px) {
+            .grid-view .camera-card {
+                width: 48%;
+                display: inline-block;
+                margin: 1%;
+            }
+        }
+        
+        /* Desktop optimization */
+        @media (min-width: 992px) {
+            .grid-view .camera-card {
+                width: 32%;
+                display: inline-block;
+                margin: 0.65%;
+            }
+        }
+        
+        /* Large desktop optimization */
+        @media (min-width: 1200px) {
+            .grid-view .camera-card {
+                width: 24%;
+                display: inline-block;
+                margin: 0.5%;
+            }
+            .container {
+                max-width: 1400px;
+            }
+        }
+
+        /* Fullscreen mode */
+        .fullscreen-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fullscreen-mode .camera-feed {
+            max-width: 100%;
+            max-height: 100vh;
+        }
+
+        .exit-fullscreen {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10000;
+            color: white;
+            background: rgba(0,0,0,0.5);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+        }
+
+        .single-view .camera-feed-container {
+            aspect-ratio: 16/9; /* Let the feed adjust in single view */
+        }
+
+        .grid-view .camera-feed-container {
+            aspect-ratio: 16/9; /* Keep ratio in grid view only */
+        }
     </style>
 </head>
 <body>
-    <h1>CCTV Surveillance System</h1>
-    <div class="camera-container">
-        {% for cam in cameras %}
-        <div class="camera">
-            <h3>{{ cam }}</h3>
-            <img src="{{ url_for('video_feed', cam_name=cam) }}" alt="Live Feed">
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+                        <h2 class="mb-0 py-2">Smart Surveillance System</h2>
+                        <div class="my-2">
+                            <button id="viewToggle" class="btn btn-primary">
+                                <i class="bi bi-grid-fill"></i> Grid View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        {% endfor %}
+
+        <!-- Camera Navigation Controls -->
+        <div class="row mb-3" id="navControls">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body nav-buttons">
+                        <div class="d-flex justify-content-between flex-wrap">
+                            <button id="prevCamera" class="btn btn-secondary mb-2 mb-md-0">
+                                <i class="bi bi-chevron-left"></i> Previous
+                            </button>
+                            <div id="cameraSelector" class="btn-group flex-wrap justify-content-center">
+                                <!-- Camera buttons will be dynamically added here -->
+                            </div>
+                            <button id="nextCamera" class="btn btn-secondary mb-2 mb-md-0">
+                                Next <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Display Container -->
+        <div id="cameraContainer" class="row single-view">
+            <!-- Camera feeds will be dynamically added here -->
+        </div>
+
+        <!-- Detection Controls and Events for Single View -->
+        <div class="row" id="detectionControlsContainer" style="display:none;">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Detection Controls</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="detector-group row">
+                            <div class="col-12 col-md-6 col-lg-3">
+                                <div class="form-check form-switch detector-toggle">
+                                    <input class="form-check-input" type="checkbox" id="lineDetection" checked>
+                                    <label class="form-check-label" for="lineDetection">Line Crossing</label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6 col-lg-3">
+                                <div class="form-check form-switch detector-toggle">
+                                    <input class="form-check-input" type="checkbox" id="zoneDetection" checked>
+                                    <label class="form-check-label" for="zoneDetection">Zone Detection</label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6 col-lg-3">
+                                <div class="form-check form-switch detector-toggle">
+                                    <input class="form-check-input" type="checkbox" id="objectCounting" checked>
+                                    <label class="form-check-label" for="objectCounting">Object Counting</label>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6 col-lg-3">
+                                <div class="form-check form-switch detector-toggle">
+                                    <input class="form-check-input" type="checkbox" id="fireDetection" checked>
+                                    <label class="form-check-label" for="fireDetection">Fire Detection</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Container for Single View -->
+        <div class="row mt-4" id="eventsContainer" style="display:none;">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Detection Events</h5>
+                        <button class="btn btn-sm btn-outline-light" id="refreshEvents">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="card-body events-container" id="eventsList">
+                        <!-- Events will be dynamically added here -->
+                        <div class="event-item">No events detected yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <!-- Fullscreen container -->
+    <div id="fullscreenContainer" style="display:none;"></div>
+
+    <!-- Bootstrap Bundle and Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+    
+    <script>
+        // Camera state
+        let cameras = [];
+        let currentView = 'single';  // 'single' or 'grid'
+        let currentCameraIndex = 0;
+        let cameraDetectorSettings = {};
+        let events = {};
+        let isFullscreen = false;
+        let imageDimensions = {};  // Store original image dimensions
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Fetch cameras on load
+            fetchCameras();
+            
+            // Set up event listeners for view toggle
+            document.getElementById('viewToggle').addEventListener('click', toggleView);
+            
+            // Set up navigation buttons
+            document.getElementById('prevCamera').addEventListener('click', () => navigateCamera(-1));
+            document.getElementById('nextCamera').addEventListener('click', () => navigateCamera(1));
+            
+            // Set up detector toggles
+            document.querySelectorAll('.detector-toggle input').forEach(toggle => {
+                toggle.addEventListener('change', updateDetectorSettings);
+            });
+            
+            // Set up refresh events button
+            document.getElementById('refreshEvents').addEventListener('click', () => {
+                const currentCamera = cameras[currentCameraIndex];
+                fetchEvents(currentCamera.id);
+            });
+            
+            // Start periodic refresh of events and camera status
+            setInterval(fetchEvents, 2000);
+            setInterval(updateCameraStatus, 5000);
+            
+            // Handle window resize for better responsiveness
+            window.addEventListener('resize', handleResize);
+            
+            // Handle ESC key for exiting fullscreen
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape' && isFullscreen) {
+                    exitFullscreen();
+                }
+            });
+        });
+        
+        // Handle window resize
+        function handleResize() {
+            // Adjust UI elements based on window size if needed
+            updateCameraView();
+        }
+        
+        // Fetch camera information from the server
+        async function fetchCameras() {
+            try {
+                const response = await fetch('/api/cameras');
+                cameras = await response.json();
+                
+                // Initialize camera detector settings
+                cameras.forEach(camera => {
+                    cameraDetectorSettings[camera.id] = {
+                        lineDetection: true,
+                        zoneDetection: true,
+                        objectCounting: true,
+                        fireDetection: true
+                    };
+                });
+                
+                // Update the UI based on the current view
+                updateCameraView();
+            } catch (error) {
+                console.error('Error fetching cameras:', error);
+            }
+        }
+        
+        // Update camera status without full refresh
+        async function updateCameraStatus() {
+            try {
+                const response = await fetch('/api/cameras');
+                const updatedCameras = await response.json();
+                
+                // Update our local camera data
+                cameras = updatedCameras;
+                
+                // Refresh UI with updated status
+                updateCameraView();
+            } catch (error) {
+                console.error('Error updating camera status:', error);
+            }
+        }
+        
+        // Update the camera view based on the current state
+        function updateCameraView() {
+            if (isFullscreen) return; // Don't update when in fullscreen mode
+            
+            const container = document.getElementById('cameraContainer');
+            const cameraSelector = document.getElementById('cameraSelector');
+            
+            // Clear existing content
+            container.innerHTML = '';
+            cameraSelector.innerHTML = '';
+            
+            if (cameras.length === 0) {
+                container.innerHTML = '<div class="col-12"><div class="alert alert-warning">No cameras available</div></div>';
+                return;
+            }
+            
+            // Update container class based on view
+            container.className = currentView === 'grid' ? 'row grid-view' : 'row single-view';
+            
+            // Create camera selection buttons
+            cameras.forEach((camera, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-outline-primary btn-sm ' + (index === currentCameraIndex ? 'active' : '');
+                btn.textContent = camera.name.split(' ')[0] || `Cam ${index+1}`;
+                btn.onclick = () => selectCamera(index);
+                cameraSelector.appendChild(btn);
+            });
+            
+            if (currentView === 'grid') {
+                // Add all cameras to the grid view
+                cameras.forEach(camera => {
+                    addCameraToView(camera);
+                });
+                
+                // Hide single-view controls
+                document.getElementById('detectionControlsContainer').style.display = 'none';
+                document.getElementById('eventsContainer').style.display = 'none';
+                document.getElementById('navControls').style.display = 'none';
+            } else {
+                // Add only the current camera
+                addCameraToView(cameras[currentCameraIndex]);
+                
+                // Show single-view controls
+                document.getElementById('detectionControlsContainer').style.display = 'block';
+                document.getElementById('eventsContainer').style.display = 'block';
+                document.getElementById('navControls').style.display = 'block';
+                
+                // Update detector toggle switches to match the camera's settings
+                const camSettings = cameraDetectorSettings[cameras[currentCameraIndex].id];
+                document.getElementById('lineDetection').checked = camSettings.lineDetection;
+                document.getElementById('zoneDetection').checked = camSettings.zoneDetection;
+                document.getElementById('objectCounting').checked = camSettings.objectCounting;
+                document.getElementById('fireDetection').checked = camSettings.fireDetection;
+                
+                // Fetch and display events for this camera
+                fetchEvents(cameras[currentCameraIndex].id);
+            }
+        }
+        
+        // Add a camera to the view
+        function addCameraToView(camera) {
+            const container = document.getElementById('cameraContainer');
+            const colClass = currentView === 'grid' ? 'camera-card' : 'col-12';
+            
+            const cameraCard = document.createElement('div');
+            cameraCard.className = colClass;
+            
+            const uniqueId = `camera-${camera.id}`;
+            
+            cameraCard.innerHTML = `
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">${camera.name}</h5>
+                        <div>
+                            <button class="btn btn-sm btn-outline-light fullscreen-btn" data-camera="${camera.id}">
+                                <i class="bi bi-arrows-fullscreen"></i>
+                            </button>
+                            <span class="badge ${camera.isOnline ? 'bg-success' : 'bg-danger'}">
+                                ${camera.isOnline ? 'Online' : 'Offline'}
+                            </span>
+                            ${camera.eventsCount > 0 ? 
+                                `<span class="badge bg-warning ms-1" title="${camera.eventsCount} events">
+                                    <i class="bi bi-bell-fill"></i> ${camera.eventsCount}
+                                </span>` : ''}
+                        </div>
+                    </div>
+                    <div class="camera-feed-container">
+                        <img id="${uniqueId}" 
+                             src="${camera.isOnline ? '/video_feed/' + camera.id : '/static/offline.jpg'}" 
+                             class="camera-feed" alt="${camera.name}" loading="lazy"
+                             onload="updateImageDimensions('${uniqueId}', '${camera.id}')">
+                        ${!camera.isOnline ? '<div class="offline-indicator">Camera Offline</div>' : ''}
+                        <div class="resolution-indicator" id="res-${camera.id}">...</div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(cameraCard);
+            
+            // Add touch support for mobile to show camera details
+            if (currentView === 'grid') {
+                const imgElement = document.getElementById(uniqueId);
+                imgElement.addEventListener('click', function() {
+                    selectCamera(cameras.findIndex(cam => cam.id === camera.id));
+                    currentView = 'single';
+                    updateCameraView();
+                });
+            }
+            
+            // Add fullscreen button event listener
+            const fullscreenBtn = cameraCard.querySelector('.fullscreen-btn');
+            fullscreenBtn.addEventListener('click', function(e) {
+                e.stopPropagation(); // Prevent click from bubbling to card
+                enterFullscreen(camera);
+            });
+        }
+        
+        // Update image dimensions and display resolution
+        function updateImageDimensions(imgId, camId) {
+            const img = document.getElementById(imgId);
+            if (!img) return;
+            
+            // Wait for image to be fully loaded
+            if (img.complete) {
+                const width = img.naturalWidth;
+                const height = img.naturalHeight;
+                
+                // Store dimensions
+                imageDimensions[camId] = { width, height };
+                
+                // Update resolution indicator
+                const resIndicator = document.getElementById(`res-${camId}`);
+                if (resIndicator) {
+                    resIndicator.textContent = `${width}×${height}`;
+                }
+            }
+        }
+        
+        // Enter fullscreen mode for a camera
+        function enterFullscreen(camera) {
+            isFullscreen = true;
+            const fullscreenContainer = document.getElementById('fullscreenContainer');
+            
+            // Create fullscreen content
+            fullscreenContainer.innerHTML = `
+                <div class="fullscreen-mode">
+                    <button class="exit-fullscreen">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <img src="/video_feed/${camera.id}?${Date.now()}" 
+                         class="camera-feed" alt="${camera.name}">
+                </div>
+            `;
+            
+            // Show the fullscreen container
+            fullscreenContainer.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+            
+            // Add click handler to exit button
+            const exitBtn = fullscreenContainer.querySelector('.exit-fullscreen');
+            exitBtn.addEventListener('click', exitFullscreen);
+        }
+        
+        // Exit fullscreen mode
+        function exitFullscreen() {
+            isFullscreen = false;
+            const fullscreenContainer = document.getElementById('fullscreenContainer');
+            fullscreenContainer.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Toggle between grid and single view
+        function toggleView() {
+            currentView = currentView === 'grid' ? 'single' : 'grid';
+            
+            // Update button text
+            const viewToggleBtn = document.getElementById('viewToggle');
+            viewToggleBtn.innerHTML = currentView === 'grid' ? 
+                '<i class="bi bi-square-fill"></i> Single View' : 
+                '<i class="bi bi-grid-fill"></i> Grid View';
+            
+            // Update the camera display
+            updateCameraView();
+        }
+        
+        // Navigate between cameras in single view
+        function navigateCamera(step) {
+            const newIndex = currentCameraIndex + step;
+            if (newIndex >= 0 && newIndex < cameras.length) {
+                currentCameraIndex = newIndex;
+                updateCameraView();
+            }
+        }
+        
+        // Select a specific camera
+        function selectCamera(index) {
+            if (index >= 0 && index < cameras.length) {
+                currentCameraIndex = index;
+                updateCameraView();
+            }
+        }
+        
+        // Update detector settings for the current camera
+        function updateDetectorSettings(event) {
+            const currentCamera = cameras[currentCameraIndex];
+            const settingsType = event.target.id;
+            const isEnabled = event.target.checked;
+            
+            // Update local settings
+            cameraDetectorSettings[currentCamera.id][settingsType] = isEnabled;
+            
+            // Send settings to the server
+            fetch(`/api/camera/${currentCamera.id}/detection`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    detector: settingsType,
+                    enabled: isEnabled
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Settings updated:', data);
+            })
+            .catch(error => {
+                console.error('Error updating settings:', error);
+                // Revert the toggle if there was an error
+                event.target.checked = !isEnabled;
+                cameraDetectorSettings[currentCamera.id][settingsType] = !isEnabled;
+            });
+        }
+        
+        // Fetch events for a camera
+        async function fetchEvents(cameraId) {
+            if (currentView === 'grid') return;
+            
+            const currentCamera = cameras[currentCameraIndex];
+            cameraId = cameraId || currentCamera.id;
+            
+            try {
+                const response = await fetch(`/api/camera/${cameraId}/events`);
+                const eventData = await response.json();
+                
+                // Store events
+                events[cameraId] = eventData;
+                
+                // Update the UI
+                updateEventsDisplay(cameraId);
+            } catch (error) {
+                console.error('Error fetching events:', error);
+            }
+        }
+        
+        // Update the events display
+        function updateEventsDisplay(cameraId) {
+            const eventsList = document.getElementById('eventsList');
+            eventsList.innerHTML = '';
+            
+            const cameraEvents = events[cameraId] || [];
+            
+            if (cameraEvents.length === 0) {
+                eventsList.innerHTML = '<div class="event-item">No events detected yet</div>';
+                return;
+            }
+            
+            // Sort events by timestamp descending
+            cameraEvents.sort((a, b) => b.timestamp - a.timestamp);
+            
+            // Display the events
+            cameraEvents.forEach(event => {
+                const eventItem = document.createElement('div');
+                eventItem.className = 'event-item';
+                
+                // Format timestamp
+                const date = new Date(event.timestamp * 1000);
+                const timeString = date.toLocaleTimeString();
+                
+                // Format event content based on event type
+                let eventContent = '';
+                let eventIcon = '';
+                
+                if (event.type === 'line_crossing') {
+                    eventIcon = '<i class="bi bi-arrow-left-right text-primary me-1"></i>';
+                    eventContent = `Line Crossing: Object ${event.object_id} crossed line ${event.line_id} (${event.direction})`;
+                } else if (event.type === 'zone') {
+                    eventIcon = '<i class="bi bi-box text-success me-1"></i>';
+                    eventContent = `Zone Detection: ${event.count} objects in zone ${event.zone_id}`;
+                } else if (event.type === 'fire') {
+                    eventIcon = '<i class="bi bi-fire text-danger me-1"></i>';
+                    eventContent = `FIRE DETECTED! Confidence: ${Math.round(event.confidence * 100)}%`;
+                    eventItem.style.color = 'red';
+                    eventItem.style.fontWeight = 'bold';
+                } else if (event.type === 'count') {
+                    eventIcon = '<i class="bi bi-list-ol text-info me-1"></i>';
+                    eventContent = `Object Counting: ${event.count} ${event.object_class} detected`;
+                }
+                
+                eventItem.innerHTML = `
+                    <div class="d-flex align-items-baseline">
+                        <span class="badge bg-secondary me-2">${timeString}</span>
+                        ${eventIcon}
+                        <span>${eventContent}</span>
+                    </div>`;
+                    
+                eventsList.appendChild(eventItem);
+            });
+        }
+    </script>
 </body>
 </html>
